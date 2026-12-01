@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="description" content="Vườn Hoa Thỏ Con — Lạc Văn Thanh Edition: trồng hoa, đuổi chuột chũi, giải đố dưới lòng đất và gửi thiệp hoa cho Sở Ly. Không nạp tiền, không quảng cáo.">
+  <title>Vườn Hoa Thỏ Con — Lạc Văn Thanh Edition</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* CSS tối thiểu để game chơi được ngay cả khi css/style.css (agent khác)
+       chưa có. File style.css được load ở trên sẽ bổ sung / ghi đè. */
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #fff7f0; color: #5b3a3a; }
+    #app { max-width: 720px; margin: 0 auto; padding: 16px; min-height: 100vh; }
+    header { text-align: center; }
+    h1 { font-size: 1.6rem; margin: 0.4em 0 0.2em; }
+    .subtitle, .no-ads { margin: 0.2em 0; font-size: 0.95rem; }
+    .hidden { display: none !important; }
+    .btn { display: inline-block; margin: 6px 4px; padding: 10px 18px; font-size: 1rem; border: 2px solid #e8a0b4; border-radius: 999px; background: #fff; color: #8a4b5e; cursor: pointer; }
+    .btn.primary { background: #f7a8c4; color: #fff; border-color: #f7a8c4; }
+    .btn:disabled { opacity: 0.5; cursor: default; }
+    #level-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-top: 12px; }
+    .level-card { display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 2px solid #f2c6d4; border-radius: 14px; background: #fff; cursor: pointer; text-align: left; font-size: 0.95rem; color: inherit; }
+    .level-card.locked { opacity: 0.55; cursor: default; }
+    .level-card.completed { border-color: #8fce9b; }
+    .level-emoji { font-size: 2rem; }
+    #garden-stage { text-align: center; margin: 12px 0; }
+    #seed { display: inline-block; padding: 10px 16px; border: 2px dashed #c98a5e; border-radius: 12px; background: #fffbe8; cursor: grab; touch-action: none; user-select: none; }
+    #seed.selected { outline: 3px solid #f7a8c4; }
+    #seed.planted { opacity: 0.4; cursor: default; }
+    #garden-bed { margin: 14px auto; padding: 18px; min-height: 90px; border-radius: 12px; background: #8a5a3b; color: #fff; font-size: 1.2rem; }
+    #plant-spot { font-size: 3rem; min-height: 3.5rem; }
+    #plant-spot.bloomed { animation: bloom 0.8s ease; }
+    @keyframes bloom { 0% { transform: scale(0.3); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+    .bloom { font-size: 4rem; animation: bloom 0.8s ease; }
+    .mole { font-size: 3rem; animation: mole-pop 0.5s ease; }
+    @keyframes mole-pop { 0% { transform: translateY(30px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+    #puzzle-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    #hint-button { border-color: #f2c14e; background: #fff6d6; }
+    #puzzle-area { margin: 14px 0; padding: 14px; border: 2px dashed #c9a0dc; border-radius: 12px; background: #fbfaff; min-height: 120px; }
+    .hint-quote { font-style: italic; border-left: 3px solid #f7a8c4; padding-left: 10px; }
+    #hint-modal { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal-content { background: #fff; border-radius: 16px; padding: 20px; max-width: 480px; width: 100%; max-height: 85vh; overflow-y: auto; }
+    .card-flower { font-size: 4rem; text-align: center; }
+    .praise { font-style: italic; }
+    #card-presets { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+    footer { text-align: center; font-size: 0.85rem; opacity: 0.75; margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <div id="app" data-game-state="GARDEN_IDLE">
+    <header>
+      <h1>Vườn Hoa Thỏ Con — Lạc Văn Thanh Edition</h1>
+      <p class="subtitle">🐰 Khu vườn nhỏ của thỏ con, dành tặng Lạc Văn Thanh — do Sở Ly làm 💌</p>
+      <p class="no-ads">Không nạp tiền • Không quảng cáo • Gợi ý chỉ có từ người duy nhất giúp được bạn</p>
+    </header>
+
+    <main>
+      <!-- Màn chọn level 1–9 -->
+      <section id="level-select" aria-label="Chọn màn chơi">
+        <h2>Chọn màn chơi</h2>
+        <p>Trồng hoa, đuổi chuột chũi, giải đố dưới lòng đất rồi gửi thiệp hoa nhé!</p>
+        <div id="level-grid"></div>
+        <p id="progress-text">Đang tải tiến độ...</p>
+      </section>
+
+      <!-- Giai đoạn 1–2: vườn trên mặt đất + chuột chũi cướp hoa -->
+      <section id="garden-screen" class="hidden" aria-label="Vườn hoa">
+        <h2 id="garden-title">Vườn hoa</h2>
+        <p id="garden-instruction">Kéo hạt giống vào luống, rồi chạm để tưới nước nhé!</p>
+        <div id="garden-stage">
+          <div id="seed-tray">
+            <div id="seed" draggable="true" role="button" tabindex="0" aria-label="Hạt giống">
+              🌱 <span id="seed-label">Hạt giống</span>
+            </div>
+          </div>
+          <div id="garden-bed" aria-label="Luống đất">
+            <div id="plant-spot" aria-live="polite"></div>
+            <div>🟫 Luống đất 🟫</div>
+          </div>
+          <button id="water-button" class="btn primary" type="button" disabled>💧 Tưới nước</button>
+          <div id="flower-stage" aria-live="polite"></div>
+          <div id="mole-stage" aria-live="polite"></div>
+        </div>
+        <p id="garden-status" aria-live="polite"></p>
+        <button id="go-underground" class="btn primary hidden" type="button">🕳️ Xuống hang đuổi theo!</button>
+        <button id="garden-back" class="btn" type="button">← Về màn chọn level</button>
+      </section>
+
+      <!-- Giai đoạn 3: giải đố dưới lòng đất (nút Gợi ý luôn hiển thị ở đây) -->
+      <section id="puzzle-screen" class="hidden" aria-label="Giải đố dưới lòng đất">
+        <div id="puzzle-toolbar">
+          <h2 id="puzzle-title">Giải đố dưới lòng đất</h2>
+          <button id="hint-button" class="btn" type="button">💡 Gợi ý / Manh mối</button>
+        </div>
+        <p id="puzzle-desc"></p>
+        <div id="puzzle-area" aria-live="polite"></div>
+        <button id="puzzle-back" class="btn" type="button">← Về màn chọn level</button>
+      </section>
+
+      <!-- Giai đoạn 5: tạo thiệp hoa -->
+      <section id="card-screen" class="hidden" aria-label="Tạo thiệp hoa">
+        <h2>Tạo thiệp hoa 💌</h2>
+        <div id="card-preview"></div>
+        <div id="card-presets"></div>
+        <p id="card-result" aria-live="polite"></p>
+        <button id="card-next" class="btn primary hidden" type="button">🌱 Sang màn tiếp theo</button>
+        <button id="card-home" class="btn hidden" type="button">← Về màn chọn level</button>
+      </section>
+    </main>
+
+    <footer>
+      <p>Bunny Garden • Lạc Văn Thanh Edition • Làm bởi Sở Ly, dành riêng cho Lạc Văn Thanh 🐰🌸</p>
+    </footer>
+
+    <!-- Giai đoạn 4: modal cầu cứu / gợi ý (nội dung do js/hint.js hoặc fallback trong js/main.js vẽ) -->
+    <div id="hint-modal" class="hidden" role="dialog" aria-modal="true" aria-label="Gợi ý">
+      <div class="modal-content">
+        <h3>💡 Gợi ý / Cầu cứu</h3>
+        <div id="hint-body"></div>
+        <button id="hint-close" class="btn" type="button">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <noscript>
+    <p style="text-align:center">Game cần bật JavaScript mới chơi được nhé!</p>
+  </noscript>
+
+  <script src="js/data.js"></script>
+  <script src="js/puzzles.js"></script>
+  <script src="js/hint.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

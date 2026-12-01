@@ -1,0 +1,1103 @@
+/* ==========================================================================
+   BUNNY GARDEN — Vườn Hoa Thỏ Con  (css/style.css)
+   Agent Visuals — chỉ file này. CSS thuần, không asset ngoài, không font ngoài.
+   Font: system font + emoji 🐰🌻🌸🌷🌹🦔
+   Mobile-first, responsive 320px → 1024px. Tông pastel ấm áp, thanh nhã.
+
+   HỢP ĐỒNG CLASS / ID — cho agent Core / Puzzles / Hint (đừng đổi tên):
+   ------------------------------------------------------------------------
+   #app             : khung game duy nhất
+   #level-screen    : màn chọn level (mặc định hiển thị đầu tiên)
+   #garden-screen   : màn vườn (gieo hạt / tưới / hoa nở / chuột chũi)
+   #puzzle-screen   : màn giải đố dưới lòng đất
+   #hint-modal      : modal gợi ý / cầu cứu (class .open để hiện)
+   #card-screen     : màn thiệp hoa
+   #win-screen      : màn thắng / hoàn thành level (tùy chọn, dùng chung
+                      .win-overlay nếu Core chỉ cần overlay)
+   .screen          : màn chung — chỉ .screen.active mới hiện
+   .level-grid      : lưới chọn level
+   .level-card      : thẻ 1 level — thêm .locked / .completed / .current
+   .btn, .btn-primary, .btn-secondary, .btn-ghost, .btn-hint, .btn-big
+   .grid            : lưới puzzle chung — set style="--cols:5" để đổi số cột
+   .cell            : 1 ô puzzle — thêm .wall .path .start .goal .trap .switch-on
+   .flower          : 1 bông hoa. Cách dùng (chọn 1 trong 2, không dùng cả 2):
+                      (a) <div class="flower">🌻</div> — emoji để sẵn trong HTML
+                      (b) <div class="flower" data-flower="sunflower"></div>
+                          — để trống, CSS tự chèn emoji theo data-flower
+                          sunflower|jasmine|daisy|gardenia|osmanthus|orchid|
+                          tea|lily|rose
+   .flower.blooming : hoa đang nở (animation nở + lấp lánh)
+   .bunny           : thỏ — <div class="bunny">🐰</div>, thêm .hopping để nhảy
+   .mole            : chuột chũi — <div class="mole">🦔</div>, CSS tự thêm
+                      mũ 🎩 (::after) + kính râm 🕶️ (::before). Thêm .up / .hit
+                      cho whack-a-mole.
+   .seed, .seed-tray, .seed-item : hạt giống (kéo / chạm)
+   .soil-bed, .bed  : luống đất
+   .petals, .petal  : cánh hoa bay — dùng trong vườn + màn thắng
+   .sparkle         : lấp lánh ✨ (thêm class vào element cần lấp lánh)
+   .mole-grid, .mole-hole : whack-a-mole 3×3 (class .mole-hole cho từng lỗ)
+   .flower-card, .preset-option : thiệp hoa + 1 trong 3 lời nhắn
+   .confetti, .confetti-piece : hiệu ứng thắng (cánh hoa rơi)
+   .crate/.box, .pipe, .gear, .lever, .switch : vật puzzle trong .cell
+   ========================================================================== */
+
+/* ---------- 1. Tokens & reset ---------- */
+:root {
+  /* Pastel ấm áp */
+  --cream: #fff8ee;
+  --cream-2: #fff1d6;
+  --pink: #ffd6e0;
+  --pink-soft: #ffe9ef;
+  --peach: #ffe3c2;
+  --mint: #cdeeda;
+  --mint-soft: #e6f6ec;
+  --lavender: #e6dcf5;
+  --sky: #cdeaf5;
+  --yellow: #ffe9a8;
+  --rose: #e87a9a;
+  --rose-dark: #a83a5c;   /* chữ / nút chính — đủ tương phản trên nền sáng */
+  --rose-deep: #8f2f4d;
+  --green: #5a9e6f;
+  --green-dark: #2f6b44;
+  --brown: #6b4a2f;
+  --soil: #a4714a;
+  --soil-dark: #7d5233;
+  --ink: #4a3428;         /* chữ chính */
+  --ink-soft: #7a5c48;
+  --white: #fffdf9;
+  --card: #fffdf9;
+  --line: #f0dcc8;
+  --shadow: 0 6px 20px rgba(122, 74, 47, 0.14);
+  --shadow-sm: 0 2px 8px rgba(122, 74, 47, 0.12);
+  --radius: 20px;
+  --radius-sm: 14px;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  color: var(--ink);
+  line-height: 1.55;
+  /* Nền vườn pastel gradient — không asset ngoài */
+  background:
+    radial-gradient(circle at 12% 8%, rgba(255, 233, 168, 0.55), transparent 42%),
+    radial-gradient(circle at 88% 12%, rgba(255, 214, 224, 0.6), transparent 44%),
+    radial-gradient(circle at 50% 100%, rgba(205, 238, 218, 0.7), transparent 55%),
+    linear-gradient(180deg, #fff6e3 0%, #ffeef2 38%, #e8f6ec 78%, #d8ecdf 100%);
+  background-attachment: fixed;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+img { max-width: 100%; }
+button { font-family: inherit; }
+h1, h2, h3, p { margin: 0; }
+
+/* Trạng thái focus rõ ràng cho bàn phím / mobile */
+:focus-visible {
+  outline: 3px solid var(--rose);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* ---------- 2. Khung app & màn chung ---------- */
+#app {
+  width: 100%;
+  max-width: 560px;          /* mobile-first; desktop thu hẹp như điện thoại */
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 0 14px 28px;
+  display: flex;
+  flex-direction: column;
+}
+
+.screen { display: none; }
+.screen.active { display: block; animation: fade-in 0.35s ease both; }
+
+/* Màn nào cũng có khoảng thở, không dính mép trên mobile 320px */
+.screen-inner { padding-top: 8px; }
+
+/* ---------- 3. Header ---------- */
+header,
+.game-header {
+  text-align: center;
+  padding: 18px 6px 10px;
+}
+
+.game-title {
+  font-size: clamp(1.55rem, 6vw, 2.3rem);
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: var(--rose-deep);
+}
+
+.game-title .title-emoji { font-size: 1.15em; }
+
+.game-subtitle {
+  margin-top: 4px;
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+
+/* Huy hiệu level / tiến độ — Core có thể cập nhật text */
+.level-badge,
+.progress-badge {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--green-dark);
+}
+
+.progress-bar {
+  height: 10px;
+  margin-top: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.progress-bar > .progress-fill,
+.progress-fill {
+  height: 100%;
+  width: 0;                  /* Core set width % bằng inline style */
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--rose), #f4a988, var(--green));
+  transition: width 0.4s ease;
+}
+
+/* ---------- 4. Nút bấm — to, dễ chạm ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;          /* target chạm tối thiểu */
+  min-width: 48px;
+  padding: 12px 22px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+}
+.btn:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+.btn:active { transform: translateY(1px) scale(0.98); }
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--rose), #ef8fa8);
+  color: #fff;
+  border-color: var(--rose-dark);
+}
+.btn-primary:hover { background: linear-gradient(135deg, #ef8fa8, var(--rose)); }
+
+.btn-secondary {
+  background: var(--mint-soft);
+  color: var(--green-dark);
+  border-color: var(--green);
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: var(--line);
+  box-shadow: none;
+  color: var(--ink-soft);
+}
+
+.btn-hint {
+  background: linear-gradient(135deg, #ffe9a8, #ffd6e0);
+  color: var(--rose-deep);
+  border-color: #e8b64c;
+}
+
+.btn-big,
+.btn--big {
+  width: 100%;
+  min-height: 56px;
+  font-size: 1.12rem;
+  padding: 14px 24px;
+}
+
+.btn:disabled,
+.btn.disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 16px;
+}
+.btn-row .btn { flex: 1 1 auto; }
+
+/* Nút tròn nhỏ (đóng modal, âm thanh…) vẫn đủ 44px */
+.btn-icon {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px;
+  border-radius: 50%;
+  font-size: 1.15rem;
+}
+
+/* ---------- 5. Màn chọn level ---------- */
+#level-screen .screen-title,
+.screen-title {
+  text-align: center;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--rose-deep);
+  margin: 6px 0 4px;
+}
+.screen-desc {
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+  margin-bottom: 16px;
+  padding: 0 8px;
+}
+
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);   /* 320px: 2 cột vẫn thoáng */
+  gap: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.level-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 132px;
+  padding: 16px 10px 14px;
+  border-radius: var(--radius);
+  border: 2px solid var(--line);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.level-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.level-card:active { transform: scale(0.97); }
+
+.level-card .level-flower { font-size: 2.4rem; line-height: 1.1; }
+.level-card .level-number {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--rose-dark);
+}
+.level-card .level-name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.3;
+}
+.level-card .level-state { font-size: 0.82rem; color: var(--ink-soft); }
+
+/* Mở / đang chơi */
+.level-card.unlocked,
+.level-card.current { border-color: var(--rose); }
+.level-card.current {
+  background: linear-gradient(180deg, var(--pink-soft), var(--white));
+  box-shadow: 0 0 0 3px rgba(232, 122, 154, 0.25), var(--shadow-sm);
+}
+.level-card.current::after {
+  content: "▶ Đang chơi";
+  position: absolute;
+  top: -11px;
+  right: 10px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--rose-dark);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+/* Khóa */
+.level-card.locked {
+  background: #f3ece2;
+  border-style: dashed;
+  color: var(--ink-soft);
+  cursor: not-allowed;
+  filter: grayscale(0.55);
+}
+.level-card.locked .level-flower { opacity: 0.55; }
+.level-card.locked::after {
+  content: "🔒";
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  font-size: 1.05rem;
+}
+
+/* Hoàn thành */
+.level-card.completed { border-color: var(--green); background: linear-gradient(180deg, var(--mint-soft), var(--white)); }
+.level-card.completed::after {
+  content: "✓ Hoàn thành";
+  position: absolute;
+  top: -11px;
+  right: 10px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--green-dark);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.level-card.completed .level-state { color: var(--green-dark); font-weight: 700; }
+
+/* ---------- 6. Màn vườn ---------- */
+#garden-screen { position: relative; }
+
+.garden-scene {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius);
+  border: 2px solid var(--line);
+  background:
+    radial-gradient(circle at 50% 118%, #bfe6c8 0%, transparent 55%),
+    linear-gradient(180deg, #cdeaf5 0%, #eaf7ee 46%, #d9ecd2 100%);
+  box-shadow: var(--shadow);
+  padding: 14px 12px 18px;
+  min-height: 340px;
+}
+
+/* Hàng khay hạt giống — kéo / chạm */
+.seed-tray {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 4px 0 14px;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 253, 249, 0.85);
+  border: 1px dashed #d9b48f;
+}
+.seed-tray-label {
+  width: 100%;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.seed,
+.seed-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 56px;
+  min-height: 56px;
+  padding: 8px 10px;
+  border-radius: 16px;
+  border: 2px solid var(--peach);
+  background: var(--white);
+  font-size: 1.7rem;
+  line-height: 1;
+  cursor: grab;
+  box-shadow: var(--shadow-sm);
+  touch-action: none;        /* để kéo hạt giống không bị cuộn trang */
+  transition: transform 0.12s ease;
+}
+.seed:active,
+.seed-item:active { cursor: grabbing; transform: scale(1.08) rotate(-3deg); }
+.seed.selected,
+.seed-item.selected { border-color: var(--rose); box-shadow: 0 0 0 3px rgba(232, 122, 154, 0.3); }
+.seed .seed-name,
+.seed-item .seed-name { font-size: 0.72rem; font-weight: 700; color: var(--ink-soft); }
+
+/* Luống đất */
+.soil-row {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.soil-bed,
+.bed {
+  position: relative;
+  flex: 1 1 120px;
+  max-width: 170px;
+  min-height: 118px;
+  border-radius: 0 0 999px 999px / 0 0 60px 60px;
+  background: linear-gradient(180deg, var(--soil) 0%, var(--soil-dark) 100%);
+  border: 3px solid #6d4527;
+  box-shadow: inset 0 8px 0 rgba(0, 0, 0, 0.12), var(--shadow-sm);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 8px;
+  cursor: pointer;
+}
+.soil-bed::before,
+.bed::before { /* vệt đất */
+  content: "•• • •• •";
+  position: absolute;
+  bottom: 12px;
+  left: 0; right: 0;
+  text-align: center;
+  color: rgba(0, 0, 0, 0.28);
+  letter-spacing: 6px;
+  font-size: 0.9rem;
+}
+.soil-bed.planted,
+.bed.planted { border-color: var(--green-dark); }
+.soil-bed.watered,
+.bed.watered { box-shadow: inset 0 8px 0 rgba(0, 0, 0, 0.12), 0 0 0 3px rgba(90, 158, 111, 0.4); }
+
+/* Hoa — dùng chung cho vườn, level-card, thiệp */
+.flower {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 3rem;
+  line-height: 1;
+  z-index: 2;
+  transform-origin: 50% 100%;
+}
+/* (b) data-flower — để trống, CSS chèn emoji */
+.flower[data-flower="sunflower"]::before { content: "🌻"; }
+.flower[data-flower="jasmine"]::before { content: "🌼"; }
+.flower[data-flower="daisy"]::before { content: "🌼"; }
+.flower[data-flower="gardenia"]::before { content: "🌸"; }
+.flower[data-flower="osmanthus"]::before { content: "🌼"; }
+.flower[data-flower="orchid"]::before { content: "🌸"; }
+.flower[data-flower="tea"]::before { content: "🌸"; }
+.flower[data-flower="lily"]::before { content: "🌷"; }
+.flower[data-flower="rose"]::before { content: "🌹"; }
+.flower[data-flower] { font-size: 3rem; }
+
+.flower.blooming { animation: bloom 0.9s ease both, sway 3.2s ease-in-out 0.9s infinite; }
+.flower.bloomed { animation: sway 3.2s ease-in-out infinite; }
+.flower.stolen { opacity: 0.35; filter: grayscale(0.6); transform: scale(0.85); }
+
+/* Thỏ */
+.bunny {
+  display: inline-block;
+  font-size: 3rem;
+  line-height: 1;
+  user-select: none;
+  will-change: transform;
+}
+.bunny.hopping,
+.bunny.hop { animation: hop 0.9s ease-in-out infinite; }
+.bunny.walking { animation: hop 1.1s ease-in-out infinite; }
+.bunny.small { font-size: 2rem; }
+.bunny.large { font-size: 4rem; }
+
+/* Hàng thỏ + lời thoại trong vườn */
+.garden-bunny-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 0 4px;
+}
+.speech-bubble {
+  flex: 1;
+  position: relative;
+  padding: 10px 14px;
+  border-radius: 16px 16px 16px 4px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+.speech-bubble::after {
+  content: "";
+  position: absolute;
+  left: -6px; bottom: 10px;
+  width: 12px; height: 12px;
+  background: var(--white);
+  border-left: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  transform: rotate(45deg);
+}
+
+/* Cánh hoa bay + lấp lánh (vườn) */
+.petals {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 3;
+}
+.petal {
+  position: absolute;
+  top: -12%;
+  font-size: 1.1rem;
+  opacity: 0.9;
+  animation: petal-fall linear infinite;
+  will-change: transform, opacity;
+}
+.petal::before { content: "🌸"; }
+.petal.petal-rose::before { content: "🌹"; }
+.petal.petal-yellow::before { content: "🌼"; }
+.petal:nth-child(1) { left: 8%;  animation-duration: 7s;  animation-delay: 0s; }
+.petal:nth-child(2) { left: 26%; animation-duration: 9s;  animation-delay: 1.2s; font-size: 0.85rem; }
+.petal:nth-child(3) { left: 48%; animation-duration: 8s;  animation-delay: 0.6s; }
+.petal:nth-child(4) { left: 66%; animation-duration: 10s; animation-delay: 2s;   font-size: 0.9rem; }
+.petal:nth-child(5) { left: 84%; animation-duration: 7.5s; animation-delay: 0.4s; }
+.petal:nth-child(6) { left: 38%; animation-duration: 11s; animation-delay: 2.6s; font-size: 0.8rem; }
+
+.sparkle { position: relative; }
+.sparkle::after {
+  content: "✨";
+  position: absolute;
+  top: -8px; right: -10px;
+  font-size: 0.9rem;
+  animation: twinkle 1.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* ---------- 7. Chuột chũi ---------- */
+.mole-hole {
+  position: relative;
+  width: 96px;
+  height: 44px;
+  margin: 10px auto 0;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, #3d2716 0%, #5d3d22 70%);
+  box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.5);
+  overflow: visible;
+}
+/* Lỗ hang trong whack-a-mole: chuột chũi chui lên từ trong lỗ */
+.mole-hole .mole {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translate(-50%, 100%);
+  transition: transform 0.25s ease;
+}
+.mole-hole .mole.up,
+.mole-hole .mole.active { transform: translate(-50%, 0); }
+
+.mole {
+  position: relative;
+  display: inline-block;
+  font-size: 2.6rem;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  will-change: transform;
+  -webkit-tap-highlight-color: transparent;
+}
+.mole::before { /* kính râm */
+  content: "🕶️";
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.55em;
+  z-index: 2;
+  pointer-events: none;
+}
+.mole::after { /* mũ */
+  content: "🎩";
+  position: absolute;
+  top: -24%;
+  left: 50%;
+  transform: translateX(-50%) rotate(-8deg);
+  font-size: 0.62em;
+  z-index: 3;
+  pointer-events: none;
+}
+.mole.hit { animation: mole-squash 0.3s ease both; }
+.mole.peeking { animation: mole-peek 0.6s ease-in-out infinite alternate; }
+
+/* ---------- 8. Màn puzzle dưới lòng đất ---------- */
+#puzzle-screen { position: relative; }
+
+.puzzle-scene {
+  border-radius: var(--radius);
+  border: 2px solid #8a6b4f;
+  background: linear-gradient(180deg, #5d3d22 0%, #4a2f1a 55%, #3d2716 100%);
+  box-shadow: var(--shadow);
+  padding: 14px 12px;
+  color: #fff3e0;
+}
+.puzzle-scene .screen-title { color: #ffe9a8; }
+.puzzle-scene .screen-desc { color: #f0dcc8; }
+
+.puzzle-hud {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.puzzle-hud .hud-item {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 253, 249, 0.14);
+  border: 1px solid rgba(255, 253, 249, 0.25);
+}
+
+.grid {
+  --cols: 5;                 /* Core đổi bằng style="--cols:6" */
+  --cell-size: 52px;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 5px;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  touch-action: manipulation;
+}
+
+.cell {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: #8a6b4f;
+  border: 1px solid #6d4f33;
+  font-size: clamp(1.3rem, 6vw, 1.9rem);
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.1s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+.cell:active { transform: scale(0.94); }
+.cell.wall {
+  background: #2e1d10;
+  border-color: #1d1208;
+  cursor: not-allowed;
+}
+.cell.path { background: #a9835e; }
+.cell.start { background: var(--mint); border-color: var(--green-dark); }
+.cell.goal {
+  background: linear-gradient(135deg, var(--pink), #ffe9a8);
+  border-color: var(--rose-dark);
+  animation: goal-glow 1.6s ease-in-out infinite;
+}
+.cell.trap {
+  background: #7a2e3d;
+  border-color: #5c1f2b;
+}
+.cell.switch-on {
+  background: var(--yellow);
+  border-color: #e8b64c;
+  box-shadow: 0 0 0 2px rgba(255, 233, 168, 0.6);
+}
+.cell.selected { outline: 3px solid var(--rose); outline-offset: 1px; }
+
+/* Vật trong ô puzzle — emoji để sẵn trong HTML, CSS chỉ căn cỡ */
+.cell .bunny { font-size: 1em; }
+.cell .crate,
+.cell .box {
+  font-size: 0.95em;
+  display: inline-block;
+}
+.crate::before,
+.box::before { content: "📦"; }
+.cell .pipe { font-size: 0.95em; display: inline-block; }
+.pipe::before { content: "🟩"; }
+.pipe.pipe-water::before { content: "💧"; }
+.cell .gear { font-size: 0.95em; display: inline-block; animation: spin-slow 6s linear infinite; }
+.gear::before { content: "⚙️"; }
+.cell .lever { font-size: 0.95em; }
+.lever::before { content: "🎚️"; }
+.cell .switch { font-size: 0.95em; }
+.switch::before { content: "🔘"; }
+
+/* Thanh điều khiển dưới puzzle */
+.puzzle-controls {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 14px;
+}
+.puzzle-controls .btn { flex: 1 1 120px; }
+
+/* ---------- 9. Modal gợi ý / cầu cứu ---------- */
+#hint-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: none;
+  align-items: flex-end;     /* mobile: modal trồi từ dưới */
+  justify-content: center;
+  padding: 0;
+}
+#hint-modal.open { display: flex; }
+
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(74, 52, 40, 0.55);
+  backdrop-filter: blur(2px);
+}
+.modal,
+.modal-content {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  max-height: 88vh;
+  max-height: 88dvh;
+  overflow-y: auto;
+  padding: 22px 20px 26px;
+  border-radius: 24px 24px 0 0;
+  background: var(--white);
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.25);
+  text-align: center;
+  animation: slide-up 0.3s ease both;
+}
+.modal-title {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--rose-deep);
+  margin-bottom: 6px;
+}
+.modal-text,
+.hint-text {
+  color: var(--ink);
+  font-size: 0.98rem;
+  margin-bottom: 12px;
+}
+.hint-text { font-style: italic; }
+.flirt-message {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--pink-soft);
+  border: 1px dashed var(--rose);
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--rose-deep);
+  margin: 10px 0 14px;
+}
+.modal-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+.modal .btn-row { margin-top: 8px; }
+
+/* ---------- 10. Minigame whack-a-mole 3×3 ---------- */
+.mole-game {
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, #e8f6ec, #cdeeda);
+  border: 2px solid var(--line);
+  box-shadow: var(--shadow);
+  padding: 16px 12px;
+  text-align: center;
+}
+.mole-score {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--green-dark);
+  margin-bottom: 12px;
+}
+.mole-score .score-num { color: var(--rose-dark); font-size: 1.3rem; }
+
+.mole-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  max-width: 360px;
+  margin: 0 auto;
+}
+.mole-grid .mole-hole {
+  width: 100%;
+  height: 64px;
+  margin: 0;
+  overflow: hidden;          /* chuột chũi ẩn trong lỗ khi chưa .up */
+  cursor: pointer;
+}
+.mole-grid .mole-hole .mole {
+  bottom: 2px;
+  font-size: 2.3rem;
+}
+.mole-grid .mole-hole:active { transform: scale(0.97); }
+
+/* ---------- 11. Màn thiệp hoa ---------- */
+#card-screen { text-align: center; }
+
+.flower-card {
+  position: relative;
+  overflow: hidden;
+  max-width: 420px;
+  margin: 12px auto 16px;
+  padding: 28px 20px 24px;
+  border-radius: 24px;
+  border: 2px solid var(--rose);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 214, 224, 0.7), transparent 55%),
+    linear-gradient(180deg, var(--white), var(--pink-soft));
+  box-shadow: var(--shadow);
+}
+.flower-card .flower { font-size: 4rem; margin-bottom: 6px; }
+.flower-card-title {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--rose-deep);
+}
+.flower-card-text { color: var(--ink-soft); font-size: 0.92rem; margin-top: 4px; }
+.flower-card .card-frame {
+  position: absolute;
+  inset: 10px;
+  border: 1px dashed var(--rose);
+  border-radius: 18px;
+  pointer-events: none;
+}
+
+.preset-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 420px;
+  margin: 0 auto;
+  text-align: left;
+}
+.preset-option {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--line);
+  background: var(--white);
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.preset-option:hover { border-color: var(--rose); }
+.preset-option.selected {
+  border-color: var(--rose-dark);
+  background: var(--pink-soft);
+  box-shadow: 0 0 0 3px rgba(232, 122, 154, 0.25);
+}
+.preset-option .preset-letter {
+  flex: 0 0 auto;
+  width: 28px; height: 28px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  background: var(--rose);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+/* ---------- 12. Màn thắng & confetti cánh hoa ---------- */
+#win-screen { text-align: center; }
+
+.win-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(255, 248, 238, 0.88);
+  backdrop-filter: blur(2px);
+}
+.win-overlay.show,
+.win-overlay.open { display: flex; }
+
+.win-card {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 420px;
+  padding: 28px 22px;
+  border-radius: 24px;
+  background: var(--white);
+  border: 2px solid var(--rose);
+  box-shadow: var(--shadow);
+  text-align: center;
+  animation: pop-in 0.45s ease both;
+}
+.win-title { font-size: 1.6rem; font-weight: 800; color: var(--rose-deep); }
+.win-title .win-emoji { display: block; font-size: 3rem; animation: hop 0.9s ease-in-out infinite; }
+.win-text { color: var(--ink-soft); margin: 8px 0 16px; }
+
+.confetti {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 41;
+}
+.confetti-piece {
+  position: absolute;
+  top: -10%;
+  font-size: 1.2rem;
+  animation: petal-fall linear infinite;
+  will-change: transform, opacity;
+}
+.confetti-piece::before { content: "🌸"; }
+.confetti-piece:nth-child(3n)::before { content: "🌼"; }
+.confetti-piece:nth-child(3n+1)::before { content: "🌹"; }
+.confetti-piece:nth-child(1) { left: 5%;  animation-duration: 6s;  animation-delay: 0s; }
+.confetti-piece:nth-child(2) { left: 18%; animation-duration: 8s;  animation-delay: 0.8s; }
+.confetti-piece:nth-child(3) { left: 32%; animation-duration: 7s;  animation-delay: 0.3s; font-size: 0.95rem; }
+.confetti-piece:nth-child(4) { left: 47%; animation-duration: 9s;  animation-delay: 1.4s; }
+.confetti-piece:nth-child(5) { left: 60%; animation-duration: 6.5s; animation-delay: 0.5s; font-size: 1.4rem; }
+.confetti-piece:nth-child(6) { left: 74%; animation-duration: 8.5s; animation-delay: 1.1s; font-size: 0.9rem; }
+.confetti-piece:nth-child(7) { left: 88%; animation-duration: 7s;  animation-delay: 0.2s; }
+.confetti-piece:nth-child(8) { left: 12%; animation-duration: 10s; animation-delay: 1.8s; font-size: 0.85rem; }
+
+/* ---------- 13. Keyframes ---------- */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes hop {           /* thỏ nhảy */
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  30% { transform: translateY(-16px) scale(0.96, 1.06); }
+  55% { transform: translateY(0) scale(1.08, 0.92); } /* chạm đất dẹp nhẹ */
+  70% { transform: translateY(-7px) scale(1, 1); }
+}
+@keyframes bounce {        /* biến thể nhảy — dùng chung với .bounce */
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-14px); }
+}
+.bounce { animation: bounce 0.9s ease-in-out infinite; }
+
+@keyframes bloom {         /* hoa nở */
+  0% { transform: scale(0.2) rotate(-14deg); opacity: 0; }
+  60% { transform: scale(1.18) rotate(4deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+@keyframes sway {          /* hoa đung đưa */
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+@keyframes petal-fall {    /* cánh hoa bay / confetti rơi */
+  0% { transform: translateY(-6vh) translateX(0) rotate(0deg); opacity: 0; }
+  12% { opacity: 0.95; }
+  50% { transform: translateY(45vh) translateX(18px) rotate(180deg); opacity: 0.9; }
+  100% { transform: translateY(105vh) translateX(-12px) rotate(360deg); opacity: 0; }
+}
+@keyframes twinkle {       /* lấp lánh */
+  0%, 100% { opacity: 0.25; transform: scale(0.8) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.15) rotate(18deg); }
+}
+@keyframes mole-peek {
+  from { transform: translateY(2px); }
+  to { transform: translateY(-5px) rotate(-3deg); }
+}
+@keyframes mole-squash {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.25, 0.7); }
+  100% { transform: scale(0.9); opacity: 0.6; }
+}
+@keyframes goal-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 233, 168, 0.7); }
+  50% { box-shadow: 0 0 0 6px rgba(255, 233, 168, 0); }
+}
+@keyframes slide-up {
+  from { transform: translateY(36px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes pop-in {
+  0% { transform: scale(0.85); opacity: 0; }
+  70% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes float-y {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.float-y { animation: float-y 2.6s ease-in-out infinite; }
+
+/* ---------- 14. Responsive ---------- */
+/* ≥480px: level 3 cột */
+@media (min-width: 480px) {
+  .level-grid { grid-template-columns: repeat(3, 1fr); }
+  .modal,
+  .modal-content { border-radius: 24px; margin: 0 16px 16px; }
+  #hint-modal { align-items: center; padding: 16px; }
+  .garden-scene { padding: 18px 16px 22px; }
+}
+
+/* ≥640px: nút không full-width, vườn rộng hơn */
+@media (min-width: 640px) {
+  #app { padding: 0 20px 36px; }
+  .btn-big,
+  .btn--big { width: auto; min-width: 280px; }
+  .soil-bed,
+  .bed { min-height: 138px; }
+  .flower { font-size: 3.4rem; }
+}
+
+/* ≥768px: desktop / tablet ngang */
+@media (min-width: 768px) {
+  #app { max-width: 680px; }
+  .level-grid { gap: 16px; }
+  .level-card { min-height: 150px; }
+  .grid { --cell-size: 60px; max-width: 480px; gap: 6px; }
+  .mole-grid { max-width: 420px; }
+  .mole-grid .mole-hole { height: 78px; }
+}
+
+/* ≥1024px: giữ khung game gọn giữa màn hình desktop */
+@media (min-width: 1024px) {
+  #app { max-width: 720px; }
+  .game-title { font-size: 2.4rem; }
+}
+
+/* Giảm chuyển động cho người dùng cần */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
